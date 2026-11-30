@@ -1,389 +1,124 @@
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=150&color=0:000000,50:0d0221,100:000000&text=TOILET%20FINDER%20KR&fontSize=46&fontColor=00F5D4&desc=%EC%A0%84%EA%B5%AD%20%EA%B3%B5%EC%A4%91%ED%99%94%EC%9E%A5%EC%8B%A4%2029%2C571%EA%B0%9C%20%C2%B7%20%EA%B1%B0%EB%A6%AC%EC%88%9C%20%C2%B7%20%EA%B8%B8%EC%B0%BE%EA%B8%B0&descAlignY=73&descSize=15&stroke=9B5DE5&strokeWidth=1" alt="TOILET FINDER KR" width="100%" />
+
 # 🚻 화장실 지도
 
-> 한국어 | [English](#-toilet-map)
+**내 위치에서 가장 가까운 공중화장실을, 지도와 도보 시간으로 바로 찾습니다.**
 
-**전국 공중화장실 5만 5천개 이상을 지도에서 바로 찾아보세요.**  
-내 위치 기반으로 가장 가까운 화장실을 실시간으로 안내합니다.
+<a href="https://bigad2007.github.io/hwajangsil-jido/"><img src="https://img.shields.io/badge/바로_사용하기-00F5D4?style=for-the-badge&logo=googlechrome&logoColor=000000" alt="Live demo" /></a>
+<img src="https://img.shields.io/badge/HTML-9B5DE5?style=for-the-badge&logo=html5&logoColor=000000" alt="HTML" />
+<img src="https://img.shields.io/badge/Leaflet_1.9.4-00F5D4?style=for-the-badge&logo=leaflet&logoColor=000000" alt="Leaflet" />
+<img src="https://img.shields.io/badge/데이터-29,571건-9B5DE5?style=for-the-badge&labelColor=000000" alt="29,571 records" />
 
-🔗 **[지금 바로 사용하기 →](https://bigad2007.github.io/hwajangsil-jido/)**
+</div>
 
 ---
 
-## ✨ 주요 기능
+## ✨ 핵심 기능
 
 | 기능 | 설명 |
-|------|------|
-| 📍 내 위치 기반 탐색 | GPS로 현재 위치를 감지해 가까운 화장실 순으로 표시 |
-| 🗺️ 실시간 지도 | Leaflet 기반 인터랙티브 지도 |
-| 🚨 긴급 모드 | 버튼 하나로 가장 가까운 화장실 즉시 안내 |
-| 🔍 이름/주소 검색 | 원하는 장소 이름이나 주소로 검색 |
-| 🏷️ 필터 | 장애인, 유아, 24시간, CCTV 등 조건별 필터 |
-| 🧭 길 안내 | 도보 / 자전거 / 자동차 경로 안내 (OSRM) |
-| ⭐ 별점 & 리뷰 | 화장실별 별점 및 리뷰 남기기 |
-| 👍 투표 | 청결도, 냄새 등 항목별 투표 |
-| 💬 카카오 로그인 | 카카오 계정으로 간편 로그인 후 리뷰 작성 |
-| 📱 모바일 최적화 | 스마트폰에서도 편하게 사용 가능 |
+|---|---|
+| 📍 내 위치 기반 탐색 | GPS 좌표를 받아 가까운 순서로 정렬, 위치가 바뀌면 `watchPosition`으로 계속 갱신 |
+| 🗺️ 줌 단위 렌더링 | 넓게 볼 때는 점, 확대하면 화장실 픽토그램 아이콘으로 바뀌어 3만 건도 버벅이지 않습니다 |
+| 🚨 긴급 모드 | 버튼 하나로 가장 가까운 화장실을 띄우고 곧바로 길찾기까지 연결 |
+| 🔍 이름·주소 검색 | 입력하는 즉시 필터링, 결과를 지도와 목록에 동시에 반영 |
+| 🏷️ 조건 필터 | 24시간 · 장애인 · 유아 · CCTV · 비상벨 · 위치확인됨 |
+| 🧭 경로 안내 | OSRM으로 도보 · 자전거 · 자동차 경로, 거리 · 예상 시간 · 회전 안내 단계 표시 |
+| ⚠️ 좌표 신뢰도 표시 | 공공데이터 좌표가 검증되지 않은 항목은 주황색과 경고 문구로 구분 |
 
 ---
 
-## 🚀 사용 방법
+## 🧠 작동 원리
 
-설치 없이 브라우저에서 바로 사용할 수 있어요.
+서버가 없는 **단일 HTML 페이지**입니다. 지도는 Leaflet, 데이터는 같은 폴더의 `toilets_data.js`(전국 29,571건), 경로는 OSRM 공개 라우터를 사용합니다.
 
+```mermaid
+flowchart TD
+    A["index.html 로드"] --> B["Leaflet 지도 초기화<br/>OpenStreetMap 타일"]
+    B --> C["toilets_data.js 파싱<br/>29,571건 → allData"]
+    C --> D{"브라우저 위치 권한"}
+    D -->|"허용"| E["현재 좌표 저장<br/>watchPosition 시작"]
+    D -->|"거부/실패"| F["기본 좌표 사용<br/>서울시청"]
+    E --> G["haversine 으로 전건 거리 계산"]
+    F --> G
+    G --> H["5km 이내 상위 60건 목록 생성"]
+    H --> I["필터 · 정렬 적용 후 패널 렌더"]
+    G --> J["지도 이동/줌 이벤트"]
+    J --> K{"줌 레벨"}
+    K -->|"15 이상"| L["픽토그램 아이콘 220개"]
+    K -->|"13~14"| M["작은 아이콘 450개"]
+    K -->|"10~12"| N["점 마커 600개 (3개 중 1개)"]
+    K -->|"10 미만"| O["점 마커 2,500개 (6개 중 1개)"]
+    L --> P["마커 클릭"]
+    M --> P
+    N --> P
+    O --> P
+    P --> Q["상세 패널<br/>운영시간 · 구분 · 전화 · 도보 시간"]
+    Q --> R{"길찾기 선택"}
+    R -->|"도보/자전거/자동차"| S["OSRM route API 호출"]
+    S --> T["경로선 + 단계별 안내 + 예상 시간"]
 ```
-https://bigad2007.github.io/hwajangsil-jido/
+
+### 설계에서 신경 쓴 부분
+
+1. **3만 건을 한 번에 그리지 않습니다.** `renderByZoom()`이 현재 화면 경계(`map.getBounds()`) 안의 항목만 골라, 줌 레벨에 따라 개수와 마커 종류를 바꿔 그립니다. 확대할수록 자세히, 축소하면 밀도만 보여주는 방식입니다.
+2. **위치가 움직여도 화면이 튀지 않습니다.** `openDetail(id, silent)`에서 `silent=true`면 거리 숫자만 갱신하고 패널 애니메이션과 지도 이동을 생략합니다.
+3. **데이터를 압축해서 담았습니다.** 원본 공공데이터의 긴 필드명을 `{i, n, a, la, ln, h, d, b, c, e, t, v, k, tel}`로 줄여 파일 크기를 낮췄습니다.
+4. **도보·자전거 시간은 표준 속도로 계산합니다.** 실시간 교통정보가 없으므로 실제 경로 거리 ÷ 표준 속도(도보 4km/h, 자전거 15km/h)로 계산하고, 자동차만 OSRM이 계산한 주행 시간을 그대로 사용합니다.
+
+---
+
+## 🗂️ 구조
+
+```text
+hwajangsil-jido/
+├── index.html          # UI + 지도 + 검색·필터·상세·경로 로직 전체
+├── toilets_data.js     # 전국 공중화장실 데이터 29,571건 (TOILET_DATA)
+├── README.md           # 이 문서
+└── README_hwajangsil.md
 ```
 
-1. 접속하면 위치 권한을 요청합니다 — **허용**을 눌러주세요
-2. 내 주변 화장실이 지도에 자동으로 표시됩니다
-3. 카드를 탭하면 상세 정보와 길 안내를 볼 수 있어요
-4. 급하면 빨간 🚨 버튼을 누르세요 — 가장 가까운 화장실로 바로 이동합니다
-
 ---
 
-## 🛠️ 직접 설치해서 사용하기
-
-직접 로컬에서 실행하거나 자신의 GitHub Pages에 배포하고 싶은 분을 위한 가이드입니다.
-
----
-
-### 1단계 — 필요한 프로그램 설치
-
-#### Git
-- [git-scm.com](https://git-scm.com) 에서 다운로드 후 설치
-- 설치 확인:
-  ```bash
-  git --version
-  ```
-
-#### (선택) VS Code
-- 코드를 보거나 수정하고 싶다면 [code.visualstudio.com](https://code.visualstudio.com) 에서 설치
-
----
-
-### 2단계 — 코드 받기
-
-터미널(맥: Terminal, 윈도우: cmd)을 열고 입력하세요.
+## 🚀 실행
 
 ```bash
 git clone https://github.com/bigad2007/hwajangsil-jido.git
 cd hwajangsil-jido
+python3 -m http.server 8080
+# 브라우저에서 http://localhost:8080 접속
 ```
 
----
-
-### 3단계 — 로컬에서 실행
-
-이 프로젝트는 별도 서버 없이 HTML 파일 하나로 동작합니다.  
-단, 브라우저 보안 정책 때문에 파일을 직접 더블클릭하면 일부 기능이 안 될 수 있어요.
-
-아래 방법 중 하나를 사용하세요.
-
-#### 방법 A — VS Code Live Server (추천)
-1. VS Code에서 폴더 열기
-2. 확장 프로그램에서 **Live Server** 설치
-3. `index.html` 우클릭 → **Open with Live Server** 클릭
-4. 브라우저에서 `http://localhost:5500` 자동으로 열림
-
-#### 방법 B — Python 내장 서버
-```bash
-# Python 3
-python -m http.server 8080
-```
-브라우저에서 `http://localhost:8080` 접속
+- 설치 과정도, 빌드도 없습니다. `index.html` 하나와 데이터 파일 하나가 전부입니다.
+- 파일을 직접 열어도 동작하지만, 위치 권한과 OSRM 요청은 **https 또는 localhost**에서만 안정적으로 동작합니다.
+- 이미 배포된 페이지: <https://bigad2007.github.io/hwajangsil-jido/>
 
 ---
 
-### 4단계 — Firebase 설정 (리뷰/투표 기능 사용 시)
+## ⚠️ 알아둘 점
 
-리뷰와 투표 기능은 **Firebase Firestore**를 사용합니다.  
-이 기능이 필요하다면 아래 단계를 따라하세요. 필요 없으면 건너뛰어도 됩니다.
-
-1. [console.firebase.google.com](https://console.firebase.google.com) 접속
-2. **프로젝트 추가** 클릭 → 이름 입력 후 생성
-3. 왼쪽 메뉴 **Firestore Database** → **데이터베이스 만들기** 클릭
-4. **테스트 모드**로 시작 (나중에 보안 규칙 설정 가능)
-5. 왼쪽 메뉴 **프로젝트 설정** → **웹 앱 추가** 클릭
-6. 나오는 Firebase 설정 코드를 복사해서 `index.html` 안의 Firebase 설정 부분에 붙여넣기
-
-```javascript
-// index.html 안에서 이 부분을 찾아 교체하세요
-const firebaseConfig = {
-  apiKey: "여기에_붙여넣기",
-  authDomain: "여기에_붙여넣기",
-  projectId: "여기에_붙여넣기",
-  ...
-};
-```
-
-> Firebase 없이도 지도 탐색, 검색, 길 안내는 전부 정상 작동합니다.
+- 위치 권한을 거부하면 서울시청 좌표를 기준으로 주변을 보여줍니다.
+- 공공데이터 특성상 좌표가 실제 위치와 어긋나는 항목이 있습니다. 그래서 `v` 값이 없는 항목은 주황색 마커와 함께 "좌표 정확도가 낮을 수 있다"는 안내를 띄웁니다.
+- OSRM 공개 서버는 데모용이라 응답이 느리거나 일시적으로 실패할 수 있습니다.
+- 지도 타일은 OpenStreetMap, 데이터 출처는 행정안전부입니다. 각 이용 약관을 따릅니다.
 
 ---
 
-### 5단계 — 카카오 로그인 설정 (선택)
+## 📄 라이선스 & 면책
 
-카카오 로그인을 직접 사용하고 싶다면 카카오 개발자 키가 필요합니다.
-
-1. [developers.kakao.com](https://developers.kakao.com) 접속
-2. 로그인 후 **내 애플리케이션 → 애플리케이션 추가**
-3. 앱 이름 입력 후 생성
-4. **앱 키 → JavaScript 키** 복사
-5. `index.html`에서 카카오 JavaScript 키 부분을 교체
-
-> 카카오 로그인 없이도 지도 탐색은 모두 가능합니다.
+- 저작권은 **비가드(Bigad)** 에게 있습니다. 무단 복제·재배포·상업적 사용을 금합니다.
+- 화장실 정보는 공공데이터를 가공한 것으로, 실제 운영 여부와 다를 수 있습니다. 방문 전 확인을 권장합니다.
 
 ---
 
-### 6단계 — GitHub Pages로 배포 (선택)
+<div align="center">
 
-내 계정에 올려서 인터넷에 공개하고 싶다면:
+### 🔗 만든 사람
 
-1. GitHub에서 새 저장소 만들기 (이름 예: `hwajangsil-jido`)
-2. 코드 push:
-   ```bash
-   git remote set-url origin https://github.com/내_계정명/hwajangsil-jido.git
-   git push origin main
-   ```
-3. 저장소 → **Settings → Pages → Branch: main** 선택 후 저장
-4. 잠시 후 `https://내_계정명.github.io/hwajangsil-jido/` 로 접속 가능
+<a href="https://www.youtube.com/@Bigad2007"><img src="https://img.shields.io/badge/YouTube-FF0033?style=for-the-badge&logo=youtube&logoColor=FFFFFF" alt="YouTube" /></a>
+<a href="https://discord.gg/bE5fAxyNWj"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=FFFFFF" alt="Discord" /></a>
 
----
+<sub>© 2026 <b>Bigad</b> (비가드)</sub>
 
-## 📁 파일 구조
-
-```
-hwajangsil-jido/
-├── index.html         # 전체 앱 (HTML + CSS + JS 통합)
-└── toilets_data.js    # 전국 화장실 데이터 (55,000개+)
-```
-
----
-
-## 🛠️ 기술 스택
-
-- **지도** — Leaflet.js
-- **화장실 데이터** — 전국 공중화장실 공공데이터 (55,000개+)
-- **경로 안내** — OSRM (Open Source Routing Machine)
-- **DB** — Firebase Firestore (리뷰/투표)
-- **로그인** — Kakao OAuth
-- **배포** — GitHub Pages (서버 불필요)
-
----
-
-## ❓ 자주 묻는 질문
-
-**Q. 위치 권한을 허용했는데 내 위치가 안 잡혀요.**  
-A. 브라우저 설정에서 위치 권한이 차단되어 있을 수 있어요. 주소창 왼쪽 자물쇠 아이콘을 클릭해서 위치 권한을 허용해주세요.
-
-**Q. 화장실 정보가 실제와 다를 수 있나요?**  
-A. 공공데이터 기준이라 운영시간이나 시설 정보가 변경되었을 수 있어요. 현장 확인을 권장합니다.
-
-**Q. 데이터를 직접 수정하고 싶어요.**  
-A. `toilets_data.js` 파일을 열어서 수정할 수 있어요. 각 항목의 구조는 아래와 같습니다:
-
-```javascript
-{
-  "i": 1,          // ID
-  "n": "화장실 이름",
-  "a": "주소",
-  "la": 37.574,   // 위도
-  "ln": 126.985,  // 경도
-  "h": "운영시간",
-  "d": 1,          // 장애인 시설 (1=있음, 0=없음)
-  "b": 0,          // 유아 시설
-  "c": 0,          // CCTV
-  "e": 1,          // 비상벨
-  "t": 0           // 24시간
-}
-```
-
----
-
----
-
-# 🚻 Toilet Map
-
-> [한국어](#-화장실-지도) | English
-
-**Find over 55,000 public restrooms across South Korea — right on a map.**  
-Instantly shows the nearest restroom based on your current location.
-
-🔗 **[Use it now →](https://bigad2007.github.io/hwajangsil-jido/)**
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---------|-------------|
-| 📍 Location-Based Search | Uses GPS to show nearby restrooms in order of distance |
-| 🗺️ Interactive Map | Leaflet-powered real-time map |
-| 🚨 Emergency Mode | One tap to instantly navigate to the nearest restroom |
-| 🔍 Search | Search by name or address |
-| 🏷️ Filters | Filter by accessibility, baby facilities, 24h, CCTV, etc. |
-| 🧭 Navigation | Walking / cycling / driving routes via OSRM |
-| ⭐ Ratings & Reviews | Leave star ratings and reviews |
-| 👍 Voting | Vote on cleanliness, smell, and more |
-| 💬 Kakao Login | Sign in with Kakao to write reviews |
-| 📱 Mobile-Friendly | Fully optimized for smartphones |
-
----
-
-## 🚀 How to Use
-
-No installation needed — works in any browser.
-
-```
-https://bigad2007.github.io/hwajangsil-jido/
-```
-
-1. Allow location access when prompted
-2. Nearby restrooms appear automatically on the map
-3. Tap a card to see details and directions
-4. In a hurry? Tap the red 🚨 button to jump to the nearest one
-
----
-
-## 🛠️ Run It Yourself
-
-Want to run it locally or deploy to your own GitHub Pages?
-
----
-
-### Step 1 — Install Required Tools
-
-#### Git
-- Download from [git-scm.com](https://git-scm.com) and install
-- Verify:
-  ```bash
-  git --version
-  ```
-
-#### (Optional) VS Code
-- If you want to view or edit the code: [code.visualstudio.com](https://code.visualstudio.com)
-
----
-
-### Step 2 — Clone the Repository
-
-```bash
-git clone https://github.com/bigad2007/hwajangsil-jido.git
-cd hwajangsil-jido
-```
-
----
-
-### Step 3 — Run Locally
-
-This project is a single HTML file — no server required.  
-However, opening it directly in a browser may block some features due to security policies.
-
-#### Option A — VS Code Live Server (Recommended)
-1. Open the folder in VS Code
-2. Install the **Live Server** extension
-3. Right-click `index.html` → **Open with Live Server**
-4. Opens at `http://localhost:5500`
-
-#### Option B — Python Built-in Server
-```bash
-python -m http.server 8080
-```
-Then open `http://localhost:8080`
-
----
-
-### Step 4 — Firebase Setup (For Reviews & Voting)
-
-Reviews and voting use **Firebase Firestore**. Skip this if you don't need those features.
-
-1. Go to [console.firebase.google.com](https://console.firebase.google.com)
-2. Create a new project
-3. Set up **Firestore Database** in test mode
-4. Add a web app and copy the config
-5. Replace the Firebase config in `index.html`:
-
-```javascript
-const firebaseConfig = {
-  apiKey: "your_key_here",
-  authDomain: "your_domain_here",
-  projectId: "your_project_id_here",
-  ...
-};
-```
-
-> The map, search, and navigation all work without Firebase.
-
----
-
-### Step 5 — Kakao Login Setup (Optional)
-
-1. Go to [developers.kakao.com](https://developers.kakao.com)
-2. Create an app and copy the **JavaScript Key**
-3. Replace the Kakao key in `index.html`
-
----
-
-### Step 6 — Deploy to GitHub Pages (Optional)
-
-1. Create a new GitHub repository
-2. Push the code:
-   ```bash
-   git remote set-url origin https://github.com/your_username/hwajangsil-jido.git
-   git push origin main
-   ```
-3. Go to **Settings → Pages → Branch: main** and save
-4. Your site will be live at `https://your_username.github.io/hwajangsil-jido/`
-
----
-
-## 📁 File Structure
-
-```
-hwajangsil-jido/
-├── index.html         # Full app (HTML + CSS + JS in one file)
-└── toilets_data.js    # Nationwide restroom data (55,000+ entries)
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Map** — Leaflet.js
-- **Data** — Korean public restroom open data (55,000+)
-- **Routing** — OSRM (Open Source Routing Machine)
-- **Database** — Firebase Firestore (reviews & votes)
-- **Auth** — Kakao OAuth
-- **Hosting** — GitHub Pages (no server needed)
-
----
-
-## ❓ FAQ
-
-**Q. My location isn't detected even after allowing access.**  
-A. Check your browser's location permission settings. Click the lock icon in the address bar and allow location access.
-
-**Q. Is the restroom info always accurate?**  
-A. Data is based on public government records, so hours or facilities may have changed. Always verify on-site.
-
-**Q. How do I edit the restroom data?**  
-A. Open `toilets_data.js` — each entry looks like this:
-
-```javascript
-{
-  "i": 1,          // ID
-  "n": "Name",
-  "a": "Address",
-  "la": 37.574,   // Latitude
-  "ln": 126.985,  // Longitude
-  "h": "Hours",
-  "d": 1,          // Disability facilities (1=yes, 0=no)
-  "b": 0,          // Baby facilities
-  "c": 0,          // CCTV
-  "e": 1,          // Emergency bell
-  "t": 0           // 24-hour access
-}
-```
-
----
-
-> Made with ☕ by bigad2007
+</div>
